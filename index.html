@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demonstração Chatbot - Adrenalina Funcional</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: #efeae2; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        .phone-container { width: 100%; max-width: 420px; height: 100vh; background-color: #efeae2; display: flex; flex-direction: column; box-shadow: 0 4px 20px rgba(0,0,0,0.15); position: relative; }
+        @media (min-width: 450px) { .phone-container { height: 90vh; border-radius: 20px; overflow: hidden; } }
+        .chat-header { background-color: #008069; color: white; padding: 12px 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); z-index: 10; }
+        .avatar { width: 40px; height: 40px; background-color: #e1ffc7; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #008069; font-size: 16px; }
+        .status-container { flex: 1; }
+        .bot-name { font-weight: bold; font-size: 16px; }
+        .bot-status { font-size: 12px; color: #e1ffc7; }
+        .chat-body { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-repeat: repeat; }
+        .msg { max-width: 85%; padding: 8px 12px; border-radius: 8px; font-size: 14.5px; line-height: 1.4; position: relative; animation: fadeIn 0.3s ease; white-space: pre-line; box-shadow: 0 1px 1px rgba(0,0,0,0.1); }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .msg.bot { background-color: white; align-self: flex-start; border-top-left-radius: 0; }
+        .msg.user { background-color: #d9fdd3; align-self: flex-end; border-top-right-radius: 0; }
+        .msg-time { font-size: 10px; color: #667781; text-align: right; margin-top: 4px; display: block; }
+        .options-container { padding: 12px; background-color: rgba(255, 255, 255, 0.9); border-top: 1px solid #e9edef; display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+        .option-btn { background-color: #008069; color: white; border: none; padding: 10px 14px; border-radius: 20px; font-size: 14px; cursor: pointer; text-align: left; transition: background-color 0.2s; font-weight: 500; }
+        .option-btn:hover { background-color: #006e5a; }
+        .demo-footer { background-color: #f0f2f5; padding: 8px; text-align: center; font-size: 11px; color: #667781; border-top: 1px solid #e9edef; font-weight: bold; }
+        .pix-box { background: #f0f2f5; padding: 8px; border: 1px dashed #667781; font-family: monospace; font-size: 12px; word-break: break-all; margin-top: 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    <div class="chat-header">
+        <div class="avatar">AF</div>
+        <div class="status-container">
+            <div class="bot-name">Adrenalina Funcional</div>
+            <div class="bot-status">online (Assistente Virtual)</div>
+        </div>
+    </div>
+
+    <div class="chat-body" id="chatBody"></div>
+    <div class="options-container" id="optionsContainer"></div>
+
+    <div class="demo-footer">
+        PROTÓTIPO INTERATIVO — CLIQUE NAS OPÇÕES PARA TESTAR
+    </div>
+</div>
+
+<script>
+    const chatBody = document.getElementById('chatBody');
+    const optionsContainer = document.getElementById('optionsContainer');
+
+    function getTime() {
+        const now = new Date();
+        return now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+    }
+
+    function addMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg ${sender}`;
+        let formattedText = text.replace(/\*(.*?)\*/g, '<strong>$1</strong>');
+        msgDiv.innerHTML = formattedText + `<span class="msg-time">${getTime()}</span>`;
+        chatBody.appendChild(msgDiv);
+        chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    const menuOptions = {
+        main: {
+            text: `Olá! Seja muito bem-vindo ao *Adrenalina Funcional*! 🚀\n\nEste é o nosso assistente virtual. Como posso te ajudar hoje?\n\nEscolha uma das opções abaixo:`,
+            buttons: [
+                { text: "1️⃣ Aluguel de Quadras", action: () => selectMenu('aluguel', "1️⃣ Quero alugar uma quadra") },
+                { text: "2️⃣ Grade de Aulas / Treinos", action: () => selectMenu('aulas', "2️⃣ Quero saber sobre as aulas") },
+                { text: "3️⃣ Localização e Horários", action: () => selectMenu('localizacao', "3️⃣ Qual a localização de vocês?") },
+                { text: "4️⃣ Falar com Atendente Humano", action: () => selectMenu('humano', "4️⃣ Preciso falar com um atendente") }
+            ]
+        },
+        aluguel: {
+            text: `Perfeito! Para qual modalidade você deseja alugar a quadra de areia? 🏖️`,
+            buttons: [
+                { text: "🏐 Vôlei de Praia", action: () => escolherDiaAluguel("Vôlei de Praia") },
+                { text: "⚽ Futevôlei", action: () => escolherDiaAluguel("Futevôlei") },
+                { text: "🎾 Beach Tennis", action: () => escolherDiaAluguel("Beach Tennis") },
+                { text: "⬅️ Voltar ao Menu Inicial", action: () => resetToMain() }
+            ]
+        },
+        aulas: {
+            text: `Show de bola! Conheça nossas turmas e treinos. Qual modalidade você tem interesse em praticar? ⚡`,
+            buttons: [
+                { text: "🏐 Aulas de Vôlei", action: () => escolherHorarioAula("Vôlei") },
+                { text: "⚽ Aulas de Futevôlei", action: () => escolherHorarioAula("Futevôlei") },
+                { text: "🎾 Beach Tennis", action: () => escolherHorarioAula("Beach Tennis") },
+                { text: "🏋️ Treinamento Funcional", action: () => escolherHorarioAula("Treinamento Funcional") },
+                { text: "⬅️ Voltar ao Menu Inicial", action: () => resetToMain() }
+            ]
+        },
+        localizacao: {
+            text: `📍 *Nossa Localização:*\nSetor Recreativo de Planaltina/DF (Quadra 3).\n\n⏰ *Horário de Funcionamento:*\nSegunda a Sexta: 06h às 22h\nSábados e Domingos: 07h às 13h.\n\nVenha nos fazer uma visita!`,
+            buttons: [{ text: "⬅️ Voltar ao Menu Inicial", action: () => resetToMain() }]
+        },
+        humano: {
+            text: `Perfeito! Estou transferindo você agora mesmo para o atendimento humano do *Leandro*. 👤\n\nSó um instante que ele já vai falar contigo aqui!`,
+            buttons: [{ text: "🔄 Reiniciar Simulação", action: () => resetToMain() }]
+        }
+    };
+
+    function displayButtons(buttons) {
+        optionsContainer.innerHTML = '';
+        buttons.forEach(btn => {
+            const buttonElement = document.createElement('button');
+            buttonElement.className = `option-btn`;
+            buttonElement.innerText = btn.text;
+            buttonElement.onclick = btn.action;
+            optionsContainer.appendChild(buttonElement);
+        });
+    }
+
+    function selectMenu(key, userLabel) {
+        if (userLabel) addMessage(userLabel, 'user');
+        setTimeout(() => {
+            addMessage(menuOptions[key].text, 'bot');
+            displayButtons(menuOptions[key].buttons);
+        }, 400);
+    }
+
+    function resetToMain() {
+        chatBody.innerHTML = '';
+        addMessage(menuOptions.main.text, 'bot');
+        displayButtons(menuOptions.main.buttons);
+    }
+
+    function escolherDiaAluguel(modalidade) {
+        addMessage(`Quero alugar quadra de ${modalidade}`, 'user');
+        setTimeout(() => {
+            addMessage(`Disponibilidade para *${modalidade}* esta semana:\n\nQual dia você prefere?`, 'bot');
+            displayButtons([
+                { text: "📅 Hoje", action: () => escolherHorarioAluguel(modalidade, "Hoje") },
+                { text: "📅 Amanhã", action: () => escolherHorarioAluguel(modalidade, "Amanhã") },
+                { text: "⬅️ Voltar", action: () => selectMenu('aluguel') }
+            ]);
+        }, 400);
+    }
+
+    function escolherHorarioAluguel(modalidade, dia) {
+        addMessage(`Prefiro para: ${dia}`, 'user');
+        setTimeout(() => {
+            addMessage(`Excelente! Temos esses horários livres para ${dia}:\n\nEscolha o melhor horário:`, 'bot');
+            displayButtons([
+                { text: "⏰ 19:00h às 20:00h", action: () => gerarPixAluguel(modalidade, dia, "19:00h às 20:00h") },
+                { text: "⏰ 20:00h às 21:00h", action: () => gerarPixAluguel(modalidade, dia, "20:00h às 21:00h") }
+            ]);
+        }, 400);
+    }
+
+    function gerarPixAluguel(modalidade, dia, horario) {
+        addMessage(`Horário: ${horario}`, 'user');
+        setTimeout(() => {
+            addMessage(`Excelente escolha! Aguardando o pagamento para confirmar no sistema.\n\n*Resumo do Pedido:*\n🔹 ${modalidade}\n🔹 Data: ${dia}\n🔹 Horário: ${horario}\n💰 *Valor: R$ 60,00*\n\nCopie o código Pix Copia e Cola abaixo para pagar no seu banco. Assim que o gateway aprovar, sua quadra será reservada de forma automática!`, 'bot');
+            
+            // Injeta o campo de código pix fictício
+            const pixDiv = document.createElement('div');
+            pixDiv.className = "pix-box";
+            pixDiv.innerText = "00020101021226830014br.gov.bcb.pix2561api.mercadopago.com/v1/payments/adrenalina-funcional-simulado-prod-123456";
+            chatBody.appendChild(pixDiv);
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            displayButtons([
+                { text: "✅ [Simular] Gateway Detectou o Pix", action: () => confirmarComGoogleAgenda(modalidade, dia, horario) },
+                { text: "⬅️ Cancelar", action: () => resetToMain() }
+            ]);
+        }, 500);
+    }
+
+    function confirmarComGoogleAgenda(modalidade, dia, horario) {
+        addMessage(`*Pagamento efetuado via gateway*`, 'user');
+        setTimeout(() => {
+            addMessage(`🟢 *PAGAMENTO CONFIRMADO PELO MERCADO PAGO!* \n\nSeu Pix foi recebido com sucesso. Já fiz a reserva da sua quadra aqui no nosso sistema.\n\n📅 *Status:* Adicionado com sucesso ao *Google Calendário da Arena*!\n\nSeu horário está garantido. É só chegar e jogar! Obrigado! 🚀`, 'bot');
+            displayButtons([{ text: "🔄 Voltar ao Início", action: () => resetToMain() }]);
+        }, 600);
+    }
+
+    function escolherHorarioAula(modalidade) {
+        addMessage(`Quero saber sobre as aulas de ${modalidade}`, 'user');
+        setTimeout(() => {
+            addMessage(`Temos turmas ativas de *${modalidade}* nesses períodos. Qual se encaixa melhor na sua rotina?`, 'bot');
+            displayButtons([
+                { text: "🌅 Manhã (07:00h)", action: () => finalizarAulaZap(modalidade, "Manhã (07:00h)") },
+                { text: "🌙 Noite (19:30h)", action: () => finalizarAulaZap(modalidade, "Noite (19:30h)") },
+                { text: "⬅️ Voltar", action: () => selectMenu('aulas') }
+            ]);
+        }, 400);
+    }
+
+    function finalizarAulaZap(modalidade, periodo) {
+        addMessage(`Prefiro o período da ${periodo}`, 'user');
+        setTimeout(() => {
+            addMessage(`Perfeito! Sua *Aula Experimental Gratuita* de *${modalidade}* foi agendada e salva na nossa agenda interna! 🔥\n\nO Leandro já recebeu a notificação no painel dele com o seu contato. Nos vemos na arena!`, 'bot');
+            displayButtons([{ text: "🔄 Voltar ao Início", action: () => resetToMain() }]);
+        }, 500);
+    }
+
+    window.onload = () => { resetToMain(); };
+</script>
+</body>
+</html>
